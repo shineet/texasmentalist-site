@@ -5,7 +5,7 @@
 // The `reviews` array is the curated set the carousel rotates through.
 
 export const reviewsData = {
-  reviewCount: 176,
+  reviewCount: 201,
   averageRating: 5,
   reviewsUrl: "https://g.page/r/CfEvBpaR9455EAI/review",
   reviews: [
