@@ -1,0 +1,28 @@
+# Keeps the BACKUP review count in the repo equal to the last live number (2026-12-07, Shine: "the back up also should be
+# updated to the latest number"). Every 3 hours it reads the count Aura keeps from the Google listing and, if it changed,
+# writes it into data/reviews.js (the API's fallback) and the homepage JSON-LD, then commits; Vercel deploys on push.
+# If Aura's copy can't be reached, nothing changes, so the backup stays at the last good number.
+name: Review count backup
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the live count and update the backup
+        run: |
+          n=$(curl -fsS --max-time 20 https://aura-shine.fly.dev/review_count | python3 -c 'import json,sys; v=json.load(sys.stdin).get("reviewCount"); print(v if isinstance(v,int) and 0<v<100000 else "")' || true)
+          old=$(grep -oE 'reviewCount: [0-9]+' data/reviews.js | grep -oE '[0-9]+')
+          echo "live=$n backup=$old"
+          if [ -z "$n" ] || [ "$n" -le "${old:-0}" ]; then echo "no change"; exit 0; fi
+          sed -i -E "s/reviewCount: [0-9]+,/reviewCount: $n,/" data/reviews.js
+          sed -i -E "s/\"reviewCount\": \"[0-9]+\"/\"reviewCount\": \"$n\"/" index.html
+          git config user.name "review-count-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Backup review count $n (from the live Google count)"
+          git push
