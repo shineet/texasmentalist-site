@@ -19,8 +19,9 @@ async function fetchCount() {
       'X-Goog-FieldMask': 'userRatingCount'
     }
   });
-  if (!resp.ok) return null;
+  if (!resp.ok) { console.error('places', resp.status, (await resp.text()).slice(0, 300)); return null; }
   const p = await resp.json();
+  console.log('places count', p.userRatingCount);
   return typeof p.userRatingCount === 'number' ? p.userRatingCount : null;
 }
 
